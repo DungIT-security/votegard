@@ -1,0 +1,1019 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2cm,top=2.5cm,bottom=2.5cm}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!70!black,
+    pdftitle={Bao cao BTL Phan tich Thiet ke He thong - VoteGuard}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\tikzset{
+    box/.style={draw=black!75, rounded corners=3pt, fill=blue!5, minimum width=2.8cm, minimum height=0.9cm, align=center, font=\small},
+    dbbox/.style={draw=black!75, cylinder, shape border rotate=90, aspect=0.25, fill=green!7, minimum width=2.2cm, minimum height=1.1cm, align=center, font=\small},
+    pkg/.style={draw=black!75, fill=orange!6, rounded corners=2pt, align=center, font=\small},
+    uc/.style={draw=blue!65!black, ellipse, fill=blue!4, minimum width=3.4cm, minimum height=0.85cm, align=center, font=\scriptsize},
+    actorstick/.style={align=center, font=\scriptsize\bfseries},
+    lifeline/.style={draw=black!75, fill=cyan!6, minimum width=2.3cm, minimum height=0.7cm, align=center, font=\scriptsize\bfseries},
+    msg/.style={-{Stealth[length=2.2mm]}, thick, black!80},
+    ret/.style={-{Stealth[length=2.2mm]}, dashed, black!65}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\large \textbf{BÁO CÁO BÀI TẬP LỚN MÔN HỌC}}\\[0.4cm]
+    {\Large \textbf{PHÂN TÍCH THIẾT KẾ HỆ THỐNG}}\\[2.2cm]
+
+    \rule{\textwidth}{1.2pt}\\[0.5cm]
+    {\huge \textbf{HỆ THỐNG BỎ PHIẾU ĐIỆN TỬ ẨN DANH}}\\[0.3cm]
+    {\LARGE \textbf{VOTEGUARD}}\\[0.2cm]
+    {\normalsize (Kiến trúc Java SE 21 + MySQL 8.0 JDBC + Giao diện Java Swing)}
+    \rule{\textwidth}{1.2pt}\\[2cm]
+
+    \begin{tabular}{rl}
+        \textbf{Tên dự án:} & VoteGuard -- Anonymous E-Voting System \\
+        \textbf{Công nghệ cốt lõi:} & Java 21, MySQL 8.0 (InnoDB, 3NF), JDBC, Java Swing \\
+        \textbf{Cấu trúc mã nguồn:} & 7 gói mô-đun (\code{database}, \code{security}, \code{account}, \code{baucu}, \code{UI}, \code{lib}, \code{function}) \\
+    \end{tabular}
+
+    \vfill
+    {\large Năm học 2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+% CHƯƠNG 1. ĐẶT VẤN ĐỀ
+% ============================================================================
+\chapter{Đặt vấn đề}
+
+\begin{itemize}
+    \item \textbf{Giới thiệu về ngữ cảnh, hiện trạng và nhu cầu cho việc xây dựng hệ thống:} Trong các kỳ bầu cử, việc bỏ phiếu trực tiếp còn nhiều trở ngại như khó triển khai tới mọi người. Ngược lại, các biểu mẫu khảo sát trực tuyến thông thường gắn trực tiếp tài khoản với lựa chọn của người dùng, không đảm bảo tính bí mật lá phiếu và dễ bị bỏ phiếu lặp. Vì vậy, cần xây dựng một hệ thống bỏ phiếu điện tử ẩn danh nhưng vẫn kiểm chứng được tính hợp lệ của cử tri và tính toàn vẹn của kết quả.
+\item \textbf{Mô tả sơ bộ về các yêu cầu chức năng cho hệ thống:} Hệ thống cho phép đăng ký, đăng nhập bằng email và mật khẩu; phân quyền quản trị theo ba vai trò (\code{VOTER}, \code{ADMIN}, \code{AUDITOR}); tạo cuộc bầu cử, quản lý ứng cử viên và nhập danh sách cử tri hợp lệ; xác thực định danh cử tri để cấp quyền bỏ phiếu ẩn danh; ghi nhận phiếu bầu chống trùng lặp kèm biên nhận đối chiếu; tổng hợp kết quả kiểm phiếu và kiểm chứng tính toàn vẹn nhật ký hệ thống.
+\item \textbf{Mô tả sơ bộ về giải pháp xây dựng hệ thống:} Xây dựng hệ thống \textbf{VoteGuard} bằng ngôn ngữ Java kết hợp cơ sở dữ liệu . Hệ thống tách biệt hoàn toàn dữ liệu định danh cử tri khỏi bảng lưu trữ phiếu bầu, áp dụng cơ chế băm định danh theo từng kỳ bầu cử, mã hóa nội dung phiếu bầu và sử dụng nhật ký chuỗi băm để đảm bảo tính minh bạch, chống chỉnh sửa dữ liệu.
+\end{itemize}
+
+\section*{Project Title}
+\textbf{VoteGuard} -- Hệ thống Bỏ phiếu Điện tử Ẩn danh (Anonymous E-Voting System) trên nền tảng Java, MySQL 8.0 và Java Swing.
+
+\section*{Introduction}
+VoteGuard là hệ thống phần mềm hỗ trợ tổ chức các cuộc bầu cử điện tử an toàn, tách biệt danh tính cử tri khỏi nội dung lá phiếu ở tầng cơ sở dữ liệu lẫn tầng mật mã. Mỗi kỳ bầu cử sở hữu khóa bí mật riêng (\code{key_bau_cu}) và tập khóa công khai riêng, ngăn chặn hoàn toàn khả năng liên kết chéo hành vi cử tri giữa các kỳ khác nhau, đồng thời cung cấp công cụ đối chiếu biên nhận và kiểm toán chuỗi băm công khai.
+
+\section*{Purpose}
+Mục đích của dự án là xây dựng một giải pháp bỏ phiếu điện tử đáp ứng đồng thời hai yêu cầu tưởng chừng đối lập:
+\begin{enumerate}
+    \item \textbf{Đúng người -- Đúng quyền:} Chỉ những cử tri có mã định danh hợp lệ (CCCD, MSSV, EMPLOYEE\_ID) trong danh sách trắng của kỳ mới được cấp quyền bỏ phiếu đúng một lần duy nhất.
+    \item \textbf{Ẩn danh tuyệt đối -- Toàn vẹn kiểm toán:} Không thể truy ngược từ lá phiếu trong hòm phiếu về tài khoản hoặc CCCD/ID của cử tri, nhưng mọi thao tác trọng yếu đều được ghi nhận trong chuỗi băm kiểm toán chống sửa đổi.
+\end{enumerate}
+
+\section*{Scope}
+Phạm vi của hệ thống VoteGuard bao gồm:
+\begin{itemize}
+    \item Quản lý tài khoản, xác thực bằng email/mật khẩu và phân quyền.
+    \item Quản trị vòng đời cuộc bầu cử, quản lý ứng cử viên.
+    \item Tiếp nhận danh sách cử tri hợp lệ.
+    \item Xác thực định danh theo kỳ, cấp token ẩn danh, mã hóa lá phiếu, chống phát lại và tra cứu biên nhận
+    \item Kiểm phiếu tự động khi kỳ đã đóng, lưu kết quả và kiểm chứng toàn vẹn chuỗi băm kiểm toán.
+\end{itemize}
+
+\section*{Problem statement and description}
+Các hệ thống bỏ phiếu trực tuyến thông thường thường gặp 4 vấn đề lớn: (1) Lưu khóa ngoại \code{id_nguoi_dung} trực tiếp trên bảng phiếu bầu làm lộ lựa chọn của cử tri khi quản trị viên truy vấn CSDL; (2) Lưu CCCD/ID dạng văn bản thuần gây rò rỉ dữ liệu cá nhân (PII); (3) Thiếu cơ chế chống gửi lại (replay attack) hoặc cho phép một CCCD dùng nhiều tài khoản email để bầu nhiều lần; (4) Thiếu nhật ký chống chối bỏ, khiến dữ liệu kiểm phiếu dễ bị chỉnh sửa ngầm trong CSDL. VoteGuard giải quyết triệt để cả 4 vấn đề trên ở cấp độ thiết kế lược đồ 3NF và dịch vụ mật mã.
+
+\section*{Objectives}
+Mục tiêu cụ thể của hệ thống VoteGuard hướng tới các nhóm người dùng chính:
+\begin{itemize}
+    \item Đối với \textbf{Cử tri (Voter)}: Có thể đăng ký tài khoản, xem các kỳ bầu cử đang mở, xác thực CCCD/MSSV để nhận token ẩn danh, bỏ phiếu kín trong giao diện trực quan và tự tra cứu mã biên nhận để chắc chắn phiếu đã vào hòm.
+    \item Đối với \textbf{Quản trị viên (Admin)}: Có thể quản lý người dùng (cấp vai trò, khóa/mở khóa tài khoản), tạo kỳ bầu cử với khóa riêng, nhập danh sách cử tri hợp lệ từ tệp hoặc API cơ quan và điều hành đóng/mở kỳ bầu cử.
+    \item Đối với \textbf{Kiểm toán viên (Auditor)}: Có thể tham gia kiểm phiếu khi kỳ bầu cử đã đóng, xem thống kê kết quả và kiểm chứng tính toàn vẹn của toàn bộ chuỗi băm nhật ký từ bản ghi Genesis.
+\end{itemize}
+
+\section*{Business opportunity}
+VoteGuard có thể triển khai làm nền tảng bỏ phiếu chuẩn hóa cho các trường đại học (bầu chọn Ban Chấp hành Hội Sinh viên, đánh giá tín nhiệm), doanh nghiệp (bầu đại biểu, lấy ý kiến cổ đông) và các tổ chức nghề nghiệp cần tính minh bạch, chi phí vận hành thấp nhưng yêu cầu bảo mật danh tính cao.
+
+\section*{Product Position Statement}
+Dành cho các tổ chức giáo dục, doanh nghiệp và đơn vị tổ chức bầu cử cần quy trình bỏ phiếu trực tuyến minh bạch nhưng bảo mật danh tính; \textbf{VoteGuard} là hệ thống bỏ phiếu điện tử ẩn danh kiến trúc Java + MySQL 8.0 giúp tách biệt hoàn toàn danh tính khỏi lá phiếu bằng thiết kế Zero-FK, băm định danh theo từng kỳ và kiểm chứng chuỗi băm kiểm toán, khắc phục tình trạng lộ dữ liệu bầu chọn và gian lận phiếu của các công cụ khảo sát thông thường.
+
+\section*{User Summary}
+Hệ thống phục vụ 4 nhóm người dùng: \textbf{Khách} (chưa đăng nhập, thực hiện đăng ký/đăng nhập), \textbf{Cử tri -- VOTER} (xác thực ID, nhận token, bỏ phiếu ẩn danh, tra cứu biên nhận), \textbf{Quản trị viên -- ADMIN} (quản trị tài khoản, tạo và điều hành kỳ bầu cử, nhập danh sách hợp lệ), \textbf{Kiểm toán viên -- AUDITOR} (kiểm phiếu, giám sát nhật ký kiểm toán, kiểm chứng chuỗi băm).
+
+\section*{Stake Holder Summary}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+\toprule
+Bên liên quan & Mối quan tâm chính & Lợi ích nhận được từ VoteGuard \\
+\midrule
+Cử tri (Voter) & Lá phiếu phải bí mật tuyệt đối, không bị quy kết danh tính; thao tác đơn giản. & Nhận token ẩn danh tách danh tính, mã hóa và có biên nhận tự kiểm chứng. \\
+Ban tổ chức / Admin & Không để xảy ra bầu lặp, bầu hộ hoặc người ngoài danh sách tham gia. & Hỗ trợ quản lý voter và cuộc bầu cử. \\
+Kiểm toán viên (Auditor) & Dữ liệu bầu cử và lịch sử vận hành không bị chỉnh sửa lén lút. & Hỗ trợ tra cứu và kiểm chứng tính toàn vẹn của dữ liệu bầu cử. \\
+Đội ngũ vận hành kỹ thuật & Cấu trúc mã nguồn rõ ràng, giao dịch ACID an toàn, dễ bảo trì. & Phân tách 7 gói chức năng. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{High Level Goals}
+\begin{enumerate}
+    \item Đảm bảo 100\% tách biệt danh tính: bảng \code{phieu_bau_ma_hoa} có \textbf{Zero Foreign Key} trỏ về \code{nguoi_dung} hoặc \code{dang_ky_cu_tri}.
+    \item Chống liên kết chéo giữa các kỳ bằng khóa riêng \code{key_bau_cu} cho từng kỳ bầu cử.
+    \item Bảo toàn tính nhất quán dữ liệu đồng thời thông qua giao dịch ACID và khóa hàng \code{FOR UPDATE}.
+    \item Cung cấp giao diện Java Swing đầy đủ cho tất cả vai trò kèm phản hồi trạng thái rõ ràng.
+\end{enumerate}
+
+\section*{User Environment}
+Hệ thống vận hành trên máy trạm sử dụng hệ điều hành Windows/Linux/macOS cài đặt Java Runtime Environment / JDK 21 trở lên (ứng dụng \code{javax.swing}), kết nối tới máy chủ cơ sở dữ liệu MySQL Server 8.0 qua giao thức JDBC (hỗ trợ chế độ Demo bộ nhớ cục bộ khi chạy thử nghiệm ngoại tuyến).
+
+\section*{Market Demographics}
+Đối tượng triển khai mục tiêu gồm các trường đại học, viện nghiên cứu (quy mô 500--30.000 cử tri/kỳ), tổ chức đoàn thể, công đoàn và hội đồng quản trị doanh nghiệp có nhu cầu bỏ phiếu định kỳ trực tuyến.
+
+\section*{Summary of Capabilities}
+\begin{itemize}
+    \item Xác thực và phân quyền RBAC chặt chẽ.
+    \item Sinh khóa riêng từng kỳ, dẫn xuất khóa con, định danh, ký token ẩn danh và mã hóa.
+    \item Nạp danh sách cử tri hợp lệ hàng loạt.
+    \item Kiểm phiếu tự động kết hợp kiểm tra token chống phát lại và kiểm chứng chuỗi băm.
+\end{itemize}
+
+\section*{Summary of System Features}
+\begin{itemize}
+    \item \textbf{Cổng Xác thực (UC1):} Đăng ký, đăng nhập tài khoản với mật khẩu băm PBKDF2 120.000 vòng lặp.
+    \item \textbf{Quản trị Người dùng (UC2):} Lọc danh sách, phân vai trò và khóa/mở khóa tài khoản.
+    \item \textbf{Quản lý Bầu cử \& Whitelist (UC3A, UC3B):} Tạo kỳ, thêm ứng cử viên, nhập danh sách hợp lệ và chuyển vòng đời kỳ.
+    \item \textbf{Bỏ phiếu Ẩn danh \& Biên nhận (UC4A, UC4B, UC4C):} Xác thực ID, cấp token, mã hóa phiếu, chống phát lại và tra cứu biên nhận.
+    \item \textbf{Kiểm phiếu \& Kiểm toán (UC5A, UC5B):} Tổng hợp phiếu, vẽ biểu đồ kết quả và xác minh tính toàn vẹn chuỗi băm.
+\end{itemize}
+
+\section*{Biểu đồ}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.2cm and 1.6cm]
+    \node[actorstick] (voter) {Cử tri\\(VOTER)};
+    \node[actorstick, above=1.3cm of voter] (admin) {Quản trị viên\\(ADMIN)};
+    \node[actorstick, below=1.3cm of voter] (auditor) {Kiểm toán viên\\(AUDITOR)};
+
+    \node[box, right=2cm of voter, fill=blue!10, minimum width=3.6cm, minimum height=2.6cm] (app) {\textbf{Ứng dụng VoteGuard}};
+
+    \node[dbbox, right=2.4cm of app, yshift=1.0cm] (dbid) {Nhóm Bảng\\Định danh \& Kỳ\\(\code{nguoi_dung},\\\code{cuoc_bau_cu},\\\code{dang_ky_cu_tri})};
+    \node[dbbox, right=2.4cm of app, yshift=-1.3cm, fill=red!6] (dbvote) {Hòm phiếu Ẩn danh\\(Zero-FK)\\(\code{phieu_bau_ma_hoa},\\\code{token_da_dung},\\\code{nhat_ky_kiem_toan})};
+
+    \draw[msg] (admin) -- node[above, sloped, font=\scriptsize] {UC2, UC3A, UC3B} (app.north west);
+    \draw[msg] (voter) -- node[above, font=\scriptsize] {UC1, UC4A-C} (app.west);
+    \draw[msg] (auditor) -- node[below, sloped, font=\scriptsize] {UC5A, UC5B} (app.south west);
+    \draw[msg] (app.east) -- node[above, sloped, font=\scriptsize] {JDBC} (dbid.west);
+    \draw[msg] (app.east) -- node[below, sloped, font=\scriptsize] {Không gắn PII} (dbvote.west);
+    \draw[dashed, red!70!black, thick] ($(dbid.south west)+(-0.3,-0.25)$) -- node[above, font=\tiny\bfseries, text=red!70!black] {Tường ngăn cách Zero-FK} ($(dbvote.north east)+(0.3,0.15)$);
+\end{tikzpicture}
+\caption{Biểu đồ tổng quan giải pháp tách danh tính của hệ thống VoteGuard}
+\end{figure}
+
+% ============================================================================
+% CHƯƠNG 2. PHÂN TÍCH NGHIỆP VỤ (OPTIONAL)
+% ============================================================================
+\chapter{Phân tích nghiệp vụ}
+
+\section{Cơ cấu tổ chức}
+Trong một cuộc bầu cử vận hành trên VoteGuard, cơ cấu tổ chức nghiệp vụ gồm 3 bộ phận độc lập nhằm đảm bảo phân tách trách nhiệm (Separation of Duties):
+\begin{itemize}
+    \item \textbf{Ban Quản trị Hệ thống (ADMIN):} Phụ trách quản trị tài khoản người dùng, khởi tạo thông số kỳ bầu cử, thiết lập danh sách ứng cử viên, nạp danh sách cử tri hợp lệ từ nguồn tệp hoặc cơ quan xác thực, và mở/đóng thời gian bỏ phiếu.
+    \item \textbf{Hội đồng Kiểm phiếu \& Kiểm toán (AUDITOR):} Giám sát độc lập toàn bộ lịch sử sự kiện thông qua \code{nhat_ky_kiem_toan}, tham gia giải mã và tổng hợp kết quả sau khi kỳ bầu cử đóng (\code{CLOSED} $\rightarrow$ \code{TALLIED}), đồng thời chạy công cụ kiểm chứng chuỗi băm.
+    \item \textbf{Cử tri (VOTER):} Cá nhân có tài khoản hoạt động và sở hữu mã định danh hợp lệ thuộc danh sách của kỳ bầu cử, thực hiện xác thực một lần để nhận token ẩn danh và bỏ phiếu kín.
+\end{itemize}
+
+\section{Các quy trình nghiệp vụ}
+Quy trình nghiệp vụ chuẩn của một kỳ bầu cử trên VoteGuard diễn ra theo 4 giai đoạn tuần tự:
+\begin{enumerate}
+    \item \textbf{Giai đoạn 1 -- Chuẩn bị (\code{CREATED}):} Admin tạo kỳ bầu cử (hệ thống tự sinh khóa riêng \code{key_bau_cu} 256-bit), thêm ít nhất 2 ứng cử viên và nạp danh sách cử tri hợp lệ (hệ thống băm ngay từng CCCD/ID bằng HMAC-SHA256 theo \code{key_bau_cu} trước khi lưu).
+    \item \textbf{Giai đoạn 2 -- Mở bỏ phiếu (\code{OPEN}):} Admin chuyển trạng thái sang \code{OPEN}. Cử tri đăng nhập, nhập CCCD/ID để hệ thống kiểm tra trên \code{ds_cu_tri_hop_le}. Nếu hợp lệ và chưa nhận token, hệ thống cập nhật \code{dang_ky_cu_tri} sang \code{TOKEN_ISSUED} và trả token ẩn danh (không lưu token vào bảng đăng ký). Cử tri dùng token để mã hóa lựa chọn bằng AES-256-GCM và nộp vào \code{phieu_bau_ma_hoa}; đồng thời \code{SHA-256(token)} được ghi vào \code{token_da_dung}.
+    \item \textbf{Giai đoạn 3 -- Đóng bỏ phiếu (\code{CLOSED}):} Khi kết thúc thời hạn, Admin đóng kỳ bầu cử sang \code{CLOSED}, không tiếp nhận thêm xác thực hoặc lá phiếu mới.
+    \item \textbf{Giai đoạn 4 -- Kiểm phiếu \& Kiểm toán (\code{TALLIED}):} Auditor/Admin kích hoạt kiểm phiếu: hệ thống đối chiếu token với \code{token_da_dung}, giải mã các phiếu hợp lệ, lưu tổng số phiếu vào \code{ket_qua_kiem_phieu}, chuyển kỳ sang \code{TALLIED} và cho phép kiểm chứng toàn vẹn chuỗi băm \code{nhat_ky_kiem_toan}.
+\end{enumerate}
+
+\begin{figure}[h!]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Latex,
+    actor/.style={
+        rectangle, rounded corners=3pt, draw=black!80, fill=blue!8,
+        minimum width=2.3cm, minimum height=0.8cm, font=\sffamily\bfseries\footnotesize, align=center
+    },
+    lifeline/.style={dashed, gray!70, line width=0.8pt},
+    msg/.style={->, thick, black!90, font=\sffamily\scriptsize},
+    ret/.style={->, dashed, thick, blue!70!black, font=\sffamily\scriptsize},
+    phasebox/.style={draw=black!45, rounded corners=4pt, fill=gray!5, inner sep=6pt},
+    phaselabel/.style={font=\sffamily\bfseries\scriptsize, fill=yellow!20, draw=black!50, rounded corners=2pt, inner sep=2pt}
+]
+
+% --- CÁC ĐỐI TƯỢNG / THÀNH PHẦN (LIFELINES) ---
+\node[actor] (admin)   at (0, 0)    {Admin};
+\node[actor] (voter)   at (3.3, 0)  {Cử tri (Voter)};
+\node[actor] (ui)      at (6.6, 0)  {Swing UI};
+\node[actor] (service) at (10.1, 0) {Java Service};
+\node[actor] (crypto)  at (13.6, 0) {Crypto Engine};
+\node[actor] (db)      at (17.1, 0) {MySQL 8.0};
+\node[actor] (auditor) at (20.3, 0) {Auditor / Admin};
+
+\foreach \x in {0, 3.3, 6.6, 10.1, 13.6, 17.1, 20.3} {
+    \draw[lifeline] (\x, -0.45) -- (\x, -21.2);
+}
+
+% --- GIAI ĐOẠN 1: CREATED ---
+\node[phaselabel, anchor=west] at (-0.4, -1.0) {Giai đoạn 1: Chuẩn bị (CREATED)};
+\draw[msg] (0, -1.5) -- node[above] {1. Tạo kỳ bầu cử \& UCV} (6.6, -1.5);
+\draw[msg] (6.6, -2.0) -- node[above] {taoCuocBauCu()} (10.1, -2.0);
+\draw[msg] (10.1, -2.5) -- node[above] {sinh key\_bau\_cu (256-bit)} (13.6, -2.5);
+\draw[ret] (13.6, -3.0) -- node[above] {key\_bau\_cu} (10.1, -3.0);
+\draw[msg] (10.1, -3.5) -- node[above] {INSERT cuoc\_bau\_cu, ung\_cu\_vien} (17.1, -3.5);
+
+\draw[msg] (0, -4.2) -- node[above] {2. Nạp file/API DS hợp lệ} (6.6, -4.2);
+\draw[msg] (6.6, -4.7) -- node[above] {nhapDanhSachHopLe()} (10.1, -4.7);
+\draw[msg] (10.1, -5.2) -- node[above] {HMAC-SHA256(key, ID)} (13.6, -5.2);
+\draw[msg] (10.1, -5.7) -- node[above] {INSERT ds\_cu\_tri\_hop\_le (hash)} (17.1, -5.7);
+\draw[msg] (10.1, -6.2) -- node[above] {Ghi nhat\_ky\_kiem\_toan} (17.1, -6.2);
+
+% --- GIAI ĐOẠN 2: OPEN ---
+\node[phaselabel, anchor=west] at (-0.4, -7.0) {Giai đoạn 2: Mở bỏ phiếu (OPEN)};
+\draw[msg] (0, -7.5) -- node[above] {3. Đổi trạng thái -> OPEN} (10.1, -7.5);
+\draw[msg] (10.1, -8.0) -- node[above] {UPDATE tt\_bau\_cu = OPEN} (17.1, -8.0);
+
+\draw[msg] (3.3, -8.7) -- node[above] {4. Đăng nhập \& nhập CCCD/ID} (6.6, -8.7);
+\draw[msg] (6.6, -9.2) -- node[above] {xacThucVaCapToken()} (10.1, -9.2);
+\draw[msg] (10.1, -9.7) -- node[above] {HMAC(key\_bau\_cu, ID)} (13.6, -9.7);
+\draw[msg] (10.1, -10.2) -- node[above] {Check ds\_cu\_tri\_hop\_le \& FOR UPDATE dang\_ky\_cu\_tri} (17.1, -10.2);
+\draw[msg] (10.1, -10.7) -- node[above] {Set TOKEN\_ISSUED (không lưu token)} (17.1, -10.7);
+\draw[ret] (10.1, -11.2) -- node[above] {Trả token\_an\_danh} (3.3, -11.2);
+
+\draw[msg] (3.3, -11.9) -- node[above] {5. Mã hóa AES-256-GCM \& nộp phiếu} (6.6, -11.9);
+\draw[msg] (6.6, -12.4) -- node[above] {nopPhieuBauAnDanh()} (10.1, -12.4);
+\draw[msg] (10.1, -12.9) -- node[above] {SHA-256(token) \& biên nhận} (13.6, -12.9);
+\draw[msg] (10.1, -13.4) -- node[above] {INSERT token\_da\_dung \& phieu\_bau\_ma\_hoa (Zero FK)} (17.1, -13.4);
+\draw[msg] (10.1, -13.9) -- node[above] {UPDATE dang\_ky\_cu\_tri = BALLOT\_CAST} (17.1, -13.9);
+\draw[ret] (10.1, -14.4) -- node[above] {Trả hash\_bien\_nhan} (3.3, -14.4);
+
+% --- GIAI ĐOẠN 3: CLOSED ---
+\node[phaselabel, anchor=west] at (-0.4, -15.2) {Giai đoạn 3: Đóng bỏ phiếu (CLOSED)};
+\draw[msg] (0, -15.7) -- node[above] {6. Đóng kỳ -> CLOSED} (10.1, -15.7);
+\draw[msg] (10.1, -16.2) -- node[above] {UPDATE tt\_bau\_cu = CLOSED (chặn vote/token mới)} (17.1, -16.2);
+
+% --- GIAI ĐOẠN 4: TALLIED ---
+\node[phaselabel, anchor=west] at (-0.4, -17.0) {Giai đoạn 4: Kiểm phiếu \& Kiểm toán (TALLIED)};
+\draw[msg] (20.3, -17.5) -- node[above] {7. Kích hoạt kiểm phiếu} (6.6, -17.5);
+\draw[msg] (6.6, -18.0) -- node[above] {thucHienKiemPhieu()} (10.1, -18.0);
+\draw[msg] (10.1, -18.5) -- node[above] {Đọc phieu\_bau\_ma\_hoa \& token\_da\_dung} (17.1, -18.5);
+\draw[msg] (10.1, -19.0) -- node[above] {Giải mã \& đếm phiếu hợp lệ} (13.6, -19.0);
+\draw[msg] (10.1, -19.5) -- node[above] {Lưu ket\_qua\_kiem\_phieu, set TALLIED \& ghi nhat\_ky\_kiem\_toan} (17.1, -19.5);
+\draw[msg] (20.3, -20.2) -- node[above] {8. Kiểm chứng chuỗi băm nhat\_ky\_kiem\_toan} (10.1, -20.2);
+\draw[ret] (10.1, -20.7) -- node[above] {Kết quả kiểm phiếu \& trạng thái toàn vẹn chuỗi băm} (20.3, -20.7);
+
+\end{tikzpicture}%
+}
+\caption{Sơ đồ tuần tự (Sequence Diagram) quy trình 4 giai đoạn của hệ thống VoteGuard.}
+\label{fig:votegard-seq-4-phases}
+\end{figure}
+
+\section{Các lớp lĩnh vực (đối tượng nghiệp vụ)}
+Hệ thống gồm 9 lớp lĩnh vực cốt lõi tương ứng 9 bảng chuẩn 3NF trong cơ sở dữ liệu MySQL 8.0:
+\begin{itemize}
+    \item \code{NguoiDung}: Đại diện tài khoản đăng nhập hệ thống (Email, mật khẩu băm, vai trò, trạng thái hoạt động).
+    \item \code{CuocBauCu}: Đại diện một kỳ bầu cử với khóa riêng \code{key_bau_cu}, loại ID yêu cầu và vòng đời trạng thái.
+    \item \code{UngCuVien}: Thông tin ứng cử viên tham gia tranh cử trong từng kỳ bầu cử.
+    \item \code{CuTriHopLe}: Bản ghi danh sách trắng chứa \code{hash_danh_tinh} hợp lệ theo từng kỳ và nguồn nhập.
+    \item \code{DangKyCuTri}: Ghi nhận việc một tài khoản đã xác thực ID và trạng thái tham gia kỳ (\code{UNCLAIMED}, \code{TOKEN_ISSUED}, \code{BALLOT_CAST}).
+    \item \code{PhieuBauMaHoa}: Hòm phiếu mã hóa chứa \code{token_an_danh}, \code{nd_phieu_ma_hoa}, \code{hash_bien_nhan} và mốc trộn 15 phút (tách biệt danh tính).
+    \item \code{TokenDaDung}: Lưu \code{hash_token} đã tiêu thụ để ngăn tấn công gửi lại.
+    \item \code{KetQuaKiemPhieu}: Tổng hợp số phiếu đạt được của từng ứng cử viên sau kiểm phiếu.
+    \item \code{NhatKyKiemToan}: Chuỗi sự kiện nối tiếp bằng \code{hash_truoc} và \code{hash_hien_tai}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.1cm and 1.3cm]
+    \node[box, minimum width=2.8cm] (nd) {\textbf{NguoiDung}\\id\_nguoi\_dung\\email, vai\_tro};
+    \node[box, right=1.8cm of nd, minimum width=3.0cm] (dk) {\textbf{DangKyCuTri}\\hash\_danh\_tinh\\tt\_dang\_ky};
+    \node[box, right=1.8cm of dk, minimum width=3.1cm] (bc) {\textbf{CuocBauCu}\\id\_bau\_cu, key\_bau\_cu\\tt\_bau\_cu};
+    \node[box, above=1.0cm of bc, minimum width=3.0cm] (wl) {\textbf{CuTriHopLe}\\hash\_danh\_tinh\\loai\_nguon};
+    \node[box, below=1.0cm of bc, minimum width=3.0cm] (ucv) {\textbf{UngCuVien}\\ma\_ung\_cu\_vien\\ten\_ho\_va\_ten};
+    \node[box, fill=red!6, below=1.1cm of nd, minimum width=3.1cm] (pb) {\textbf{PhieuBauMaHoa}\\token\_an\_danh\\nd\_phieu\_ma\_hoa\\hash\_bien\_nhan};
+    \node[box, fill=red!6, below=1.0cm of dk, minimum width=2.8cm] (tok) {\textbf{TokenDaDung}\\hash\_token\\t\_khoi\_su\_dung};
+    \node[box, below=1.0cm of ucv, minimum width=3.0cm] (kq) {\textbf{KetQuaKiemPhieu}\\sl\_phieu\_bau\\t\_kiem\_phieu};
+    \node[box, left=1.2cm of kq, fill=yellow!8, minimum width=3.0cm] (nk) {\textbf{NhatKyKiemToan}\\hash\_truoc\\hash\_hien\_tai};
+
+    \draw[msg] (nd) -- node[above, font=\tiny] {1..*} (dk);
+    \draw[msg] (bc) -- node[above, font=\tiny] {1..*} (dk);
+    \draw[msg] (bc) -- node[right, font=\tiny] {1..*} (wl);
+    \draw[msg] (bc) -- node[right, font=\tiny] {1..*} (ucv);
+    \draw[msg] (ucv) -- node[right, font=\tiny] {1..1} (kq);
+    \draw[msg] (bc.south west) -- node[above, sloped, font=\tiny] {1..*} (pb.north east);
+    \draw[msg] (bc.south west) -- node[below, sloped, font=\tiny] {1..*} (tok.north east);
+    \draw[dashed, red!70!black, thick] ($(nd.south west)+(-0.2,-0.45)$) -- node[above, font=\tiny\bfseries, text=red!70!black] {Zero Foreign Key (Ẩn danh)} ($(dk.south east)+(0.2,-0.45)$);
+\end{tikzpicture}
+\caption{Mô hình các lớp lĩnh vực (Domain Model) của hệ thống VoteGuard}
+\end{figure}
+
+% ============================================================================
+% CHƯƠNG 3. PHÂN TÍCH YÊU CẦU
+% ============================================================================
+\chapter{Phân tích yêu cầu}
+
+\section{Yêu cầu chức năng}
+
+\subsection{Tổng quan về yêu cầu chức năng}
+\begin{itemize}
+    \item \textbf{Phân rã chức năng: biểu đồ gói} -- Mã nguồn và yêu cầu chức năng được phân rã thành 7 thư mục/gói chức năng tách bạch trách nhiệm, tránh chồng lấn giữa quản lý bầu cử, nhập danh sách cử tri, bỏ phiếu và kiểm toán:
+\end{itemize}
+
+% Yêu cầu trong preamble:
+% \usepackage{tikz}
+% \usetikzlibrary{arrows.meta, positioning, fit}
+% \usepackage{float}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Latex,
+    pkg/.style={
+        rectangle, rounded corners=3pt, draw=black!75, fill=orange!6,
+        line width=0.8pt, align=center, inner sep=6pt, font=\sffamily\small
+    },
+    docpkg/.style={
+        rectangle, rounded corners=3pt, draw=black!55, fill=blue!4,
+        dashed, line width=0.7pt, align=center, inner sep=5pt, font=\sffamily\footnotesize
+    },
+    dep/.style={
+        ->, dashed, thick, black!75, shorten >=2pt, shorten <=2pt
+    },
+    doclink/.style={
+        ->, dotted, thick, black!55, shorten >=2pt, shorten <=2pt
+    }
+]
+    % Tầng 1: Giao diện
+    \node[pkg, minimum width=3.4cm, minimum height=1.05cm] (ui)
+        {\textbf{UI}\\[-1pt]{\footnotesize Swing Views \& App Wiring}};
+
+    % Tầng 2: Nghiệp vụ
+    \node[pkg, below left=1.2cm and 1.1cm of ui, minimum width=3.4cm, minimum height=1.15cm] (baucu)
+        {\textbf{baucu}\\[-1pt]{\footnotesize UC3A, UC3B, UC4, UC5A, UC5B}};
+
+    \node[pkg, below right=1.2cm and 1.1cm of ui, minimum width=3.4cm, minimum height=1.15cm] (account)
+        {\textbf{account}\\[-1pt]{\footnotesize UC1, UC2, RBAC}};
+
+    % Tầng 3: Bảo mật & Cơ sở dữ liệu
+    \node[pkg, below=1.25cm of baucu, minimum width=3.4cm, minimum height=1.15cm] (db)
+        {\textbf{database}\\[-1pt]{\footnotesize DDL 3NF, Entity, Repo, JDBC}};
+
+    \node[pkg, below=1.25cm of account, minimum width=3.4cm, minimum height=1.15cm] (sec)
+        {\textbf{security}\\[-1pt]{\footnotesize Mật mã, Token \& Chuỗi băm}};
+
+    % Khối tham chiếu / tài liệu bên phải
+    \node[docpkg, right=1.8cm of ui, yshift=-1.3cm, minimum width=3.1cm, minimum height=0.95cm] (lib)
+        {\textbf{lib}\\[-1pt]{\footnotesize Thư viện JDK \& JDBC}};
+
+    \node[docpkg, below=0.6cm of lib, minimum width=3.1cm, minimum height=0.95cm] (fn)
+        {\textbf{function}\\[-1pt]{\footnotesize Đặc tả Hàm \& UC}};
+
+    % Mũi tên phụ thuộc (từ tầng cao xuống tầng thấp)
+    \draw[dep] (ui.south west) -- (baucu.north);
+    \draw[dep] (ui.south east) -- (account.north);
+
+    \draw[dep] (baucu.east) -- (account.west);
+    \draw[dep] (baucu.south) -- (db.north);
+    \draw[dep] (baucu.south east) -- (sec.north west);
+
+    \draw[dep] (account.south) -- (sec.north);
+    \draw[dep] (account.south west) -- (db.north east);
+
+    \draw[dep] (sec.west) -- (db.east);
+
+    % Liên kết tài liệu tham chiếu (nét chấm nhẹ)
+    \draw[doclink] (lib.west) -- ++(-0.55,0) |- (ui.east);
+    \draw[doclink] (fn.west) -- ++(-0.55,0) |- (baucu.east);
+\end{tikzpicture}%
+}
+\caption{Biểu đồ gói (Package Diagram) phân rã chức năng VoteGuard}
+\label{fig:pkg-diagram-votegard}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Các nhóm chức năng: biểu đồ ca sử dụng} -- Sau khi rà soát, các ca sử dụng được sắp xếp lại thành 9 UC rõ ràng không chồng lấn: \code{UC1}, \code{UC2}, \code{UC3A}, \code{UC3B}, \code{UC4A}, \code{UC4B}, \code{UC4C}, \code{UC5A}, \code{UC5B}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 2.1cm]
+    \node[draw=black!80, rounded corners=4pt, minimum width=9.6cm, minimum height=9.6cm, label={[font=\bfseries]above:Hệ thống VoteGuard}] (sys) {};
+
+    \node[uc] (uc1) at (-0.6, 3.8) {UC1: Đăng ký / Đăng nhập};
+    \node[uc] (uc2) at (2.3, 2.8) {UC2: Quản trị người dùng \& RBAC};
+    \node[uc] (uc3a) at (2.3, 1.7) {UC3A: Quản lý bầu cử \& Ứng cử viên};
+    \node[uc] (uc3b) at (2.3, 0.6) {UC3B: Nhập DS cử tri hợp lệ};
+    \node[uc] (uc4a) at (-1.5, -0.5) {UC4A: Xác thực ID \& Cấp token};
+    \node[uc] (uc4b) at (-1.5, -1.6) {UC4B: Mã hóa \& Nộp phiếu ẩn danh};
+    \node[uc] (uc4c) at (-0.2, -2.7) {UC4C: Tra cứu biên nhận};
+    \node[uc] (uc5a) at (2.1, -3.6) {UC5A: Kiểm phiếu \& Kết quả};
+    \node[uc] (uc5b) at (2.1, -4.5) {UC5B: Kiểm chứng chuỗi băm};
+
+    \node[actorstick] (voter) at (-6.5, 0.3) {Cử tri\\(VOTER)};
+    \node[actorstick] (admin) at (6.5, 2.2) {Quản trị viên\\(ADMIN)};
+    \node[actorstick] (auditor) at (6.5, -3.5) {Kiểm toán viên\\(AUDITOR)};
+
+    \draw (voter) -- (uc1.west);
+    \draw (voter) -- (uc4a.west);
+    \draw (voter) -- (uc4b.west);
+    \draw (voter) -- (uc4c.west);
+    \draw (voter) -- (uc5a.west);
+
+    \draw (admin) -- (uc1.east);
+    \draw (admin) -- (uc2.east);
+    \draw (admin) -- (uc3a.east);
+    \draw (admin) -- (uc3b.east);
+    \draw (admin) -- (uc5a.east);
+    \draw (admin) -- (uc5b.east);
+
+    \draw (auditor) -- (uc1.east);
+    \draw (auditor) -- (uc4c.east);
+    \draw (auditor) -- (uc5a.east);
+    \draw (auditor) -- (uc5b.east);
+\end{tikzpicture}
+\caption{Biểu đồ ca sử dụng (Use Case Diagram) hệ thống VoteGuard}
+\end{figure}
+
+\subsection{Đặc tả ca sử dụng Use Cases}
+
+\subsubsection*{High Level Use cases}
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{UC1 (Đăng ký / Đăng nhập tài khoản):} - Ca sử dụng cho phép Khách, Cử tri, Admin hoặc Auditor tạo tài khoản mới bằng email + mật khẩu (mặc định vai trò \code{VOTER}) hoặc đăng nhập xác thực vào hệ thống.
+    \item \textbf{UC2 (Quản trị người dùng \& Phân quyền):} - Ca sử dụng cho phép \textbf{ADMIN} xem/lọc danh sách tài khoản, cập nhật \code{vai_tro} (\code{VOTER}, \code{ADMIN}, \code{AUDITOR}) và khóa/mở khóa \code{tt_hoat_dong}, có cơ chế bảo vệ chống tự khóa hoặc khóa Admin cuối cùng.
+    \item \textbf{UC3A (Quản lý cuộc bầu cử \& Ứng cử viên):} - Ca sử dụng cho phép \textbf{ADMIN} tạo kỳ bầu cử mới (tự sinh khóa riêng \code{key_bau_cu}), thêm danh sách ứng cử viên khi kỳ ở trạng thái \code{CREATED} và điều chuyển vòng đời \code{CREATED} $\rightarrow$ \code{OPEN} $\rightarrow$ \code{CLOSED}.
+    \item \textbf{UC3B (Nhập danh sách cử tri hợp lệ):} - Ca sử dụng tách riêng cho phép \textbf{ADMIN} nạp danh sách CCCD/MSSV hợp lệ từ tệp (\code{FILE_IMPORT}) hoặc API cơ quan (\code{AUTHORITY_API}), băm HMAC-SHA256 theo \code{key_bau_cu} của kỳ vào bảng \code{ds_cu_tri_hop_le}.
+    \item \textbf{UC4A (Xác thực định danh \& Cấp token ẩn danh):} - Ca sử dụng cho phép \textbf{VOTER} nhập CCCD/ID tại kỳ đang \code{OPEN} để đối chiếu danh sách hợp lệ; nếu khớp và chưa từng nhận token thì nhận \code{token_an_danh} không gắn danh tính.
+    \item \textbf{UC4B (Mã hóa \& Nộp phiếu bầu ẩn danh):} - Ca sử dụng cho phép \textbf{VOTER} chọn ứng cử viên, mã hóa lá phiếu bằng AES-256-GCM và nộp kèm \code{token_an_danh}; hệ thống lưu \code{hash_token} vào \code{token_da_dung} chống phát lại và lưu phiếu vào \code{phieu_bau_ma_hoa} (Zero-FK).
+    \item \textbf{UC4C (Tra cứu biên nhận bỏ phiếu):} - Ca sử dụng cho phép \textbf{VOTER / AUDITOR / ADMIN} nhập \code{hash_bien_nhan} để kiểm chứng lá phiếu đã được ghi nhận hợp lệ trong hòm phiếu công khai.
+    \item \textbf{UC5A (Kiểm phiếu \& Công bố kết quả):} - Ca sử dụng cho phép \textbf{AUDITOR / ADMIN} kích hoạt giải mã và tổng hợp số phiếu của kỳ đang \code{CLOSED} sang \code{ket_qua_kiem_phieu}, đồng thời chuyển kỳ sang \code{TALLIED}.
+    \item \textbf{UC5B (Xem nhật ký \& Kiểm chứng chuỗi băm):} - Ca sử dụng cho phép \textbf{AUDITOR / ADMIN} truy xuất lịch sử \code{nhat_ky_kiem_toan} và tính lại toàn bộ chuỗi SHA-256 từ Genesis để phát hiện mọi hành vi can thiệp dữ liệu.
+\end{itemize}
+
+\subsubsection*{Mô tả chi tiết Ca sử dụng Extended Use cases}
+
+\textbf{UC1: Đăng ký và Đăng nhập tài khoản}
+\begin{itemize}[leftmargin=1.4cm]
+    \item \textbf{Scope:} VoteGuard System
+    \item \textbf{Level:} User level
+    \item \textbf{Primary Actors:} Khách, Cử tri, Admin, Auditor
+    \item \textbf{Stakeholders and Interests:} Người dùng muốn truy cập đúng phân hệ chức năng theo vai trò được cấp; hệ thống cần bảo vệ mật khẩu an toàn.
+    \item \textbf{Preconditions:} Người dùng có kết nối tới ứng dụng VoteGuard và có email hợp lệ.
+    \item \textbf{Success Guarantee (or Post-conditions):} Tài khoản mới được lưu với \code{hash_mk} dạng PBKDF2, ghi nhật ký \code{USER_REGISTERED}; hoặc phiên đăng nhập được thiết lập thành công.
+    \item \textbf{Main Success Scenario:}
+    \begin{enumerate}
+        \item Người dùng chọn tab Đăng ký hoặc Đăng nhập trên \code{ManHinhXacThuc}.
+        \item Hệ thống yêu cầu nhập email, mật khẩu (và họ tên nếu đăng ký).
+        \item Người dùng điền thông tin và nhấn xác nhận.
+        \item Hệ thống kiểm tra định dạng email, độ dài mật khẩu ($\ge 8$ ký tự), băm/kiểm chứng PBKDF2WithHmacSHA256 và kiểm tra \code{tt_hoat_dong = TRUE}.
+        \item Hệ thống mở đúng màn hình theo \code{vai_tro}.
+    \end{enumerate}
+    \item \textbf{Extensions:}
+    \begin{enumerate}[label=\alph*)]
+        \item Email đã tồn tại khi đăng ký: trả mã 409 và thông báo trùng email.
+        \item Sai email/mật khẩu hoặc tài khoản bị khóa: trả mã 401 và từ chối đăng nhập.
+    \end{enumerate}
+    \item \textbf{Specific Requirements:} Mật khẩu phải lưu trong mảng \code{char[]} và xóa trắng sau khi băm; không lộ \code{hash_mk} trong DTO trả về.
+\end{itemize}
+
+\textbf{UC2: Quản trị người dùng \& Phân quyền RBAC}
+\begin{itemize}[leftmargin=1.4cm]
+    \item \textbf{Scope:} VoteGuard System
+    \item \textbf{Level:} User level
+    \item \textbf{Primary Actors:} ADMIN
+    \item \textbf{Stakeholders and Interests:} Admin muốn cấp vai trò \code{AUDITOR}/\code{ADMIN} hoặc khóa tài khoản vi phạm mà không làm mất quyền quản trị toàn hệ thống.
+    \item \textbf{Preconditions:} Người thực hiện đã đăng nhập với vai trò \code{ADMIN} và \code{tt_hoat_dong = TRUE}.
+    \item \textbf{Success Guarantee (or Post-conditions):} Bảng \code{nguoi_dung} được cập nhật nguyên tử và ghi nhận sự kiện \code{USER_ROLE_UPDATED} hoặc \code{USER_STATUS_UPDATED} vào \code{nhat_ky_kiem_toan}.
+    \item \textbf{Main Success Scenario:}
+    \begin{enumerate}
+        \item Admin mở tab Quản trị Người dùng, lọc và tải danh sách tài khoản.
+        \item Admin chọn tài khoản mục tiêu và chọn vai trò mới hoặc thao tác Khóa/Mở khóa.
+        \item Hệ thống khóa hàng \code{FOR UPDATE}, kiểm tra điều kiện an toàn và cập nhật CSDL.
+        \item Hệ thống ghi nhật ký chuỗi băm và hiển thị trạng thái mới.
+    \end{enumerate}
+    \item \textbf{Extensions:}
+    \begin{enumerate}[label=\alph*)]
+        \item Admin tự hạ vai trò hoặc tự khóa chính mình: hệ thống chặn với mã 409.
+        \item Tài khoản thao tác không có quyền Admin: chặn với mã 403.
+    \end{enumerate}
+    \item \textbf{Specific Requirements:} Mọi kiểm tra Admin cuối cùng phải thực hiện trong giao dịch kèm \code{FOR UPDATE}.
+\end{itemize}
+
+\textbf{UC3A \& UC3B: Quản lý cuộc bầu cử, Ứng cử viên \& Nhập danh sách cử tri hợp lệ}
+\begin{itemize}[leftmargin=1.4cm]
+    \item \textbf{Scope:} VoteGuard System
+    \item \textbf{Level:} User level
+    \item \textbf{Primary Actors:} ADMIN
+    \item \textbf{Stakeholders and Interests:} Admin cần tạo kỳ bầu cử có khóa mật mã riêng, nạp danh sách người hợp lệ từ tệp hoặc cơ quan mà không lưu CCCD thô.
+    \item \textbf{Preconditions:} Admin đã đăng nhập; các tham số ngưỡng Shamir ($2 \le k \le n$) và thời gian ($t\_ket\_thuc > t\_bat\_dau$) hợp lệ.
+    \item \textbf{Success Guarantee (or Post-conditions):} Kỳ bầu cử tạo mới có \code{key_bau_cu} riêng; danh sách ứng cử viên và \code{hash_danh_tinh} hợp lệ được lưu vào \code{ds_cu_tri_hop_le}; kỳ mở sang \code{OPEN} khi đủ điều kiện.
+    \item \textbf{Main Success Scenario:}
+    \begin{enumerate}
+        \item Admin tạo kỳ bầu cử mới ở trạng thái \code{CREATED}.
+        \item Admin thêm danh sách ứng cử viên (tối thiểu 2 ứng cử viên).
+        \item Admin chọn nguồn (\code{FILE_IMPORT} hoặc \code{AUTHORITY_API}), tải tệp CSV/TXT hoặc nhập danh sách mã định danh.
+        \item Hệ thống băm từng ID bằng \code{HMAC-SHA256(key_bau_cu, id)} và lưu hàng loạt vào \code{ds_cu_tri_hop_le}.
+        \item Admin chuyển trạng thái kỳ sang \code{OPEN} để bắt đầu bỏ phiếu (và sang \code{CLOSED} khi hết giờ).
+    \end{enumerate}
+    \item \textbf{Extensions:}
+    \begin{enumerate}[label=\alph*)]
+        \item Kỳ chưa có đủ 2 ứng cử viên hoặc chưa có danh sách hợp lệ: từ chối chuyển sang \code{OPEN} (mã 409).
+        \item Yêu cầu chuyển trực tiếp từ \code{CLOSED} sang \code{TALLIED} tại UC3A: từ chối (bắt buộc qua UC5A).
+    \end{enumerate}
+    \item \textbf{Specific Requirements:} Tuyệt đối không lưu mã CCCD/MSSV gốc xuống bảng \code{ds_cu_tri_hop_le}.
+\end{itemize}
+
+\textbf{UC4A, UC4B \& UC4C: Xác thực định danh, Nộp phiếu ẩn danh \& Tra cứu biên nhận}
+\begin{itemize}[leftmargin=1.4cm]
+    \item \textbf{Scope:} VoteGuard System
+    \item \textbf{Level:} User level
+    \item \textbf{Primary Actors:} VOTER
+    \item \textbf{Stakeholders and Interests:} Cử tri muốn nhận đúng 1 token ẩn danh và bỏ phiếu bảo mật, có biên nhận kiểm chứng nhưng không lộ lựa chọn.
+    \item \textbf{Preconditions:} Cử tri đã đăng nhập với vai trò \code{VOTER}; cuộc bầu cử đang ở trạng thái \code{OPEN} và trong thời hạn.
+    \item \textbf{Success Guarantee (or Post-conditions):} \code{dang_ky_cu_tri} cập nhật trạng thái \code{BALLOT_CAST} với mốc làm tròn 15 phút; \code{token_da_dung} ghi \code{hash_token}; \code{phieu_bau_ma_hoa} ghi nhận phiếu mã hóa AES-256-GCM (Zero-FK) và trả về \code{hash_bien_nhan}.
+    \item \textbf{Main Success Scenario:}
+    \begin{enumerate}
+        \item Cử tri chọn kỳ bầu cử đang \code{OPEN} và nhập mã định danh theo \code{loai_id_yeu_cau}.
+        \item Hệ thống băm ID theo \code{key_bau_cu}, đối chiếu \code{ds_cu_tri_hop_le}, kiểm tra chưa ai nhận token cho ID/tài khoản này, phát hành \code{token_an_danh} và ghi \code{TOKEN_ISSUED}.
+        \item Cử tri chọn 01 ứng cử viên và gửi lệnh bỏ phiếu kèm \code{token_an_danh}.
+        \item Hệ thống xác thực chữ ký token, ghi \code{SHA-256(token)} vào \code{token_da_dung}, mã hóa lá phiếu bằng AES-256-GCM, lưu vào \code{phieu_bau_ma_hoa} với mốc làm tròn 15 phút và trả về \code{hash_bien_nhan}.
+        \item Cử tri sử dụng chức năng tra cứu biên nhận để xác nhận phiếu đã nằm trong hòm phiếu.
+    \end{enumerate}
+    \item \textbf{Extensions:}
+    \begin{enumerate}[label=\alph*)]
+        \item ID không thuộc \code{ds_cu_tri_hop_le}: từ chối cấp token (mã 403).
+        \item Dùng cùng một CCCD cho tài khoản thứ hai hoặc gửi lại (replay) token đã dùng: chặn với mã 409.
+    \end{enumerate}
+    \item \textbf{Specific Requirements:} Bảng \code{phieu_bau_ma_hoa} không được chứa bất kỳ cột hay khóa ngoại liên kết tới \code{nguoi_dung} hay \code{dang_ky_cu_tri}.
+\end{itemize}
+
+\textbf{UC5A \& UC5B: Kiểm phiếu \& Kiểm chứng chuỗi băm kiểm toán}
+\begin{itemize}[leftmargin=1.4cm]
+    \item \textbf{Scope:} VoteGuard System
+    \item \textbf{Level:} User level
+    \item \textbf{Primary Actors:} AUDITOR, ADMIN
+    \item \textbf{Stakeholders and Interests:} Kiểm toán viên và cử tri cần kết quả tổng hợp chính xác, khớp số lượng token hợp lệ và xác minh lịch sử không bị sửa đổi.
+    \item \textbf{Preconditions:} Cuộc bầu cử đang ở trạng thái \code{CLOSED}; người thực hiện có quyền \code{THAM_GIA_KIEM_PHIEU}.
+    \item \textbf{Success Guarantee (or Post-conditions):} Kết quả tổng hợp lưu vào \code{ket_qua_kiem_phieu}, kỳ chuyển sang \code{TALLIED}, ghi nhận \code{ELECTION_TALLIED} và công cụ kiểm chứng chuỗi trả về trạng thái toàn vẹn.
+    \item \textbf{Main Success Scenario:}
+    \begin{enumerate}
+        \item Auditor/Admin chọn kỳ đang \code{CLOSED} và nhấn Kích hoạt Kiểm phiếu.
+        \item Hệ thống tải toàn bộ \code{phieu_bau_ma_hoa}, đối chiếu \code{SHA-256(token_an_danh)} với \code{token_da_dung}, giải mã từng lá phiếu hợp lệ và cộng dồn cho từng ứng cử viên.
+        \item Hệ thống lưu bảng \code{ket_qua_kiem_phieu}, cập nhật kỳ thành \code{TALLIED} và hiển thị bảng + biểu đồ tỷ lệ.
+        \item Auditor mở tab Kiểm toán và nhấn Kiểm chứng chuỗi băm để kiểm tra toàn bộ mắt xích từ Genesis.
+    \end{enumerate}
+    \item \textbf{Extensions:}
+    \begin{enumerate}[label=\alph*)]
+        \item Kỳ chưa \code{CLOSED}: từ chối kiểm phiếu (mã 409).
+        \item Bản ghi trong \code{nhat_ky_kiem_toan} bị chỉnh sửa: báo lỗi đứt gãy/sai lệch tại đúng \code{id_nhat_ky} vi phạm.
+    \end{enumerate}
+    \item \textbf{Specific Requirements:} Mốc thời gian \code{t_tao} phải thống nhất ở độ chính xác microsecond UTC giữa Java và MySQL \code{DATETIME(6)}.
+\end{itemize}
+
+\section{Operation Contracts}
+
+\begin{longtable}{p{3.2cm} p{11.8cm}}
+\toprule
+\multicolumn{2}{l}{\textbf{CO1-dangKy()}} \\
+\midrule
+Contract: & \code{CO1-dangKy} \\
+Operation: & \code{dangKy(email_dau_vao, mang_mk_dau_vao, ten_ho_ten_dau_vao)} \\
+Cross Reference: & UC1: Đăng ký tài khoản \\
+Responsibility: & Tạo tài khoản mới với vai trò mặc định \code{VOTER} và mật khẩu băm PBKDF2. \\
+Precondition: & Email đúng định dạng và chưa tồn tại; mật khẩu tối thiểu 8 ký tự. \\
+Post condition: & Một thực thể \code{NguoiDung} mới được lưu vào \code{nguoi_dung} với \code{vai_tro = 'VOTER'}, \code{tt_hoat_dong = TRUE}; một bản ghi \code{USER_REGISTERED} được nối vào \code{nhat_ky_kiem_toan}. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO2-dangNhap()}} \\
+\midrule
+Contract: & \code{CO2-dangNhap} \\
+Operation: & \code{dangNhap(email_dau_vao, mang_mk_dau_vao)} \\
+Cross Reference: & UC1: Đăng nhập hệ thống \\
+Responsibility: & Xác thực danh tính đăng nhập và kiểm tra trạng thái hoạt động tài khoản. \\
+Precondition: & Tài khoản tồn tại, \code{tt_hoat_dong = TRUE} và mật khẩu khớp \code{hash_mk}. \\
+Post condition: & Trả về DTO \code{ThongTinTaiKhoan} phục vụ thiết lập phiên làm việc. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO3-capNhatVaiTro()}} \\
+\midrule
+Contract: & \code{CO3-capNhatVaiTro} \\
+Operation: & \code{capNhatVaiTro(id_admin_thuc_hien, id_nguoi_dung_muc_tieu, vai_tro_moi_raw)} \\
+Cross Reference: & UC2: Quản trị người dùng \\
+Responsibility: & Thay đổi vai trò tài khoản trong hệ thống an toàn đồng thời. \\
+Precondition: & Người gọi có quyền \code{CAP_NHAT_VAI_TRO}; không tự hạ quyền mình; nếu hạ quyền Admin thì phải còn ít nhất 1 Admin khác hoạt động. \\
+Post condition: & Cột \code{nguoi_dung.vai_tro} được cập nhật; bản ghi \code{USER_ROLE_UPDATED} được ghi vào \code{nhat_ky_kiem_toan}. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO4-taoCuocBauCu()}} \\
+\midrule
+Contract: & \code{CO4-taoCuocBauCu} \\
+Operation: & \code{taoCuocBauCu(id_admin_tao, yeu_cau)} \\
+Cross Reference: & UC3A: Tạo cuộc bầu cử \\
+Responsibility: & Khởi tạo kỳ bầu cử mới và tự sinh khóa bí mật riêng \code{key_bau_cu}. \\
+Precondition: & Người gọi có quyền \code{TAO_CUOC_BAU_CU}; $2 \le k \le n \le 255$; $t\_ket\_thuc > t\_bat\_dau$. \\
+Post condition: & Thực thể \code{CuocBauCu} mới tạo ở trạng thái \code{CREATED}; sự kiện \code{ELECTION_CREATED} được ghi vào \code{nhat_ky_kiem_toan}. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO5-nhapDanhSachCuTriHopLe()}} \\
+\midrule
+Contract: & \code{CO5-nhapDanhSachCuTriHopLe} \\
+Operation: & \code{nhapDanhSachCuTriHopLe(id_admin, id_bau_cu, loai_nguon_raw, ma_tham_chieu_nguon, ds_id_tho)} \\
+Cross Reference: & UC3B: Nhập danh sách cử tri hợp lệ \\
+Responsibility: & Băm từng mã định danh theo \code{key_bau_cu} của kỳ và lưu bỏ qua trùng vào \code{ds_cu_tri_hop_le}. \\
+Precondition: & Người gọi có quyền \code{NHAP_DS_CU_TRI_HOP_LE}; kỳ đang \code{CREATED} hoặc \code{OPEN}. \\
+Post condition: & Các \code{hash_danh_tinh} mới được chèn vào \code{ds_cu_tri_hop_le}; sự kiện \code{WHITELIST_IMPORTED} được ghi nhật ký. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO6-xacThucVaCapTokenAnDanh()}} \\
+\midrule
+Contract: & \code{CO6-xacThucVaCapTokenAnDanh} \\
+Operation: & \code{xacThucVaCapTokenAnDanh(id_nguoi_dung, id_bau_cu, id_cu_tri)} \\
+Cross Reference: & UC4A: Xác thực định danh \& Cấp token ẩn danh \\
+Responsibility: & Kiểm tra tư cách cử tri theo kỳ và cấp token ẩn danh tách danh tính. \\
+Precondition: & Kỳ đang \code{OPEN}; \code{HMAC(key_bau_cu, id_cu_tri)} tồn tại trong \code{ds_cu_tri_hop_le}; cả tài khoản lẫn \code{hash_danh_tinh} chưa nhận token trong kỳ. \\
+Post condition: & \code{dang_ky_cu_tri} tạo mới/cập nhật trạng thái \code{TOKEN_ISSUED} (không lưu token); trả \code{token_an_danh} cho cử tri; ghi nhật ký \code{ID_VERIFIED}. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO7-nopPhieuBauAnDanh()}} \\
+\midrule
+Contract: & \code{CO7-nopPhieuBauAnDanh} \\
+Operation: & \code{nopPhieuBauAnDanh(id_nguoi_dung, id_bau_cu, token_an_danh, nd_phieu_ma_hoa)} \\
+Cross Reference: & UC4B: Nộp phiếu bầu ẩn danh \\
+Responsibility: & Ghi nhận phiếu mã hóa tách danh tính và chống phát lại token. \\
+Precondition: & Kỳ đang \code{OPEN}; chữ ký token hợp lệ; \code{dang_ky_cu_tri} ở trạng thái \code{TOKEN_ISSUED}; \code{hash_token} chưa tồn tại trong \code{token_da_dung}. \\
+Post condition: & \code{token_da_dung} lưu \code{hash_token}; \code{phieu_bau_ma_hoa} lưu phiếu kèm \code{hash_bien_nhan} và mốc \code{t_khoi_tron}; \code{dang_ky_cu_tri} chuyển \code{BALLOT_CAST}; ghi nhật ký \code{BALLOT_CAST}. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO8-thucHienKiemPhieu()}} \\
+\midrule
+Contract: & \code{CO8-thucHienKiemPhieu} \\
+Operation: & \code{thucHienKiemPhieu(id_nguoi_thuc_hien, id_bau_cu)} \\
+Cross Reference: & UC5A: Kiểm phiếu \& Công bố kết quả \\
+Responsibility: & Giải mã các lá phiếu hợp lệ, cộng dồn kết quả và chốt kỳ bầu cử. \\
+Precondition: & Người gọi có quyền \code{THAM_GIA_KIEM_PHIEU}; kỳ đang ở trạng thái \code{CLOSED}. \\
+Post condition: & Bảng \code{ket_qua_kiem_phieu} lưu tổng phiếu từng ứng cử viên; \code{cuoc_bau_cu.tt_bau_cu = 'TALLIED'}; ghi nhật ký \code{ELECTION_TALLIED}. \\
+\midrule
+\multicolumn{2}{l}{\textbf{CO9-kiemChungChuoiNhatKy()}} \\
+\midrule
+Contract: & \code{CO9-kiemChungChuoiNhatKy} \\
+Operation: & \code{kiemChungChuoiNhatKy()} \\
+Cross Reference: & UC5B: Kiểm chứng chuỗi băm kiểm toán \\
+Responsibility: & Duyệt và tính lại toàn bộ chuỗi SHA-256 trên bảng \code{nhat_ky_kiem_toan}. \\
+Precondition: & Bảng \code{nhat_ky_kiem_toan} truy xuất được theo thứ tự \code{id_nhat_ky ASC}. \\
+Post condition: & Trả về \code{KetQuaKiemChungNhatKy} xác nhận chuỗi toàn vẹn hoặc chỉ rõ \code{id_nhat_ky_loi}. \\
+\bottomrule
+\end{longtable}
+
+\section{System Sequence Diagram}
+
+\textbf{SSD1-Đăng ký \& Đăng nhập (UC1)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[actorstick] (u) at (0,0) {Người dùng};
+    \node[lifeline] (sys) at (7,0) {:VoteGuard};
+    \draw[dashed] (0,-0.5) -- (0,-4.2);
+    \draw[dashed] (7,-0.5) -- (7,-4.2);
+
+    \draw[msg] (0,-1.1) -- node[above, font=\scriptsize] {dangKy(email, mk, ho\_ten)} (7,-1.1);
+    \draw[ret] (7,-1.7) -- node[above, font=\scriptsize] {ThongTinTaiKhoan (vai\_tro=VOTER)} (0,-1.7);
+    \draw[msg] (0,-2.6) -- node[above, font=\scriptsize] {dangNhap(email, mk)} (7,-2.6);
+    \draw[ret] (7,-3.2) -- node[above, font=\scriptsize] {ThongTinTaiKhoan + Phân hệ theo vai trò} (0,-3.2);
+\end{tikzpicture}
+\end{figure}
+
+\textbf{SSD2-Quản trị người dùng (UC2)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[actorstick] (a) at (0,0) {ADMIN};
+    \node[lifeline] (sys) at (7,0) {:VoteGuard};
+    \draw[dashed] (0,-0.5) -- (0,-4.4);
+    \draw[dashed] (7,-0.5) -- (7,-4.4);
+
+    \draw[msg] (0,-1.1) -- node[above, font=\scriptsize] {layDanhSachNguoiDung(loc\_vai\_tro)} (7,-1.1);
+    \draw[ret] (7,-1.7) -- node[above, font=\scriptsize] {Danh sách tài khoản \& tập quyền} (0,-1.7);
+    \draw[msg] (0,-2.5) -- node[above, font=\scriptsize] {capNhatVaiTro(id\_muc\_tieu, vai\_tro\_moi)} (7,-2.5);
+    \draw[ret] (7,-3.1) -- node[above, font=\scriptsize] {Xác nhận cập nhật + Ghi nhật ký} (0,-3.1);
+    \draw[msg] (0,-3.7) -- node[above, font=\scriptsize] {capNhatTrangThaiHoatDong(id\_muc\_tieu, tt)} (7,-3.7);
+    \draw[ret] (7,-4.2) -- node[above, font=\scriptsize] {Xác nhận trạng thái hoạt động} (0,-4.2);
+\end{tikzpicture}
+\end{figure}
+
+\textbf{SSD3-Thiết lập kỳ bầu cử \& Nhập danh sách hợp lệ (UC3A \& UC3B)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[actorstick] (a) at (0,0) {ADMIN};
+    \node[lifeline] (sys) at (7.5,0) {:VoteGuard};
+    \draw[dashed] (0,-0.5) -- (0,-5.3);
+    \draw[dashed] (7.5,-0.5) -- (7.5,-5.3);
+
+    \draw[msg] (0,-1.1) -- node[above, font=\scriptsize] {taoCuocBauCu(yeu\_cau)} (7.5,-1.1);
+    \draw[ret] (7.5,-1.7) -- node[above, font=\scriptsize] {ThongTinBauCu (CREATED, key\_bau\_cu riêng)} (0,-1.7);
+    \draw[msg] (0,-2.4) -- node[above, font=\scriptsize] {themDanhSachUngCuVien(id\_bau\_cu, ds\_ucv)} (7.5,-2.4);
+    \draw[ret] (7.5,-3.0) -- node[above, font=\scriptsize] {Danh sách ứng cử viên đã lưu} (0,-3.0);
+    \draw[msg] (0,-3.7) -- node[above, font=\scriptsize] {nhapDanhSachCuTriHopLe(nguon, ds\_id)} (7.5,-3.7);
+    \draw[ret] (7.5,-4.3) -- node[above, font=\scriptsize] {KetQuaNhapDanhSachHopLe (sl\_them\_moi)} (0,-4.3);
+    \draw[msg] (0,-4.9) -- node[above, font=\scriptsize] {capNhatTrangThaiBauCu(id\_bau\_cu, "OPEN")} (7.5,-4.9);
+\end{tikzpicture}
+\end{figure}
+
+\textbf{SSD4-Xác thực ID, Nộp phiếu ẩn danh \& Tra cứu biên nhận (UC4A, UC4B, UC4C)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[actorstick] (v) at (0,0) {VOTER};
+    \node[lifeline] (sys) at (7.5,0) {:VoteGuard};
+    \draw[dashed] (0,-0.5) -- (0,-5.1);
+    \draw[dashed] (7.5,-0.5) -- (7.5,-5.1);
+
+    \draw[msg] (0,-1.1) -- node[above, font=\scriptsize] {xacThucVaCapTokenAnDanh(id\_bau\_cu, id\_cu\_tri)} (7.5,-1.1);
+    \draw[ret] (7.5,-1.7) -- node[above, font=\scriptsize] {token\_an\_danh (VG1...)} (0,-1.7);
+    \draw[msg] (0,-2.5) -- node[above, font=\scriptsize] {maHoaVaNopPhieu(id\_bau\_cu, token, id\_ucv)} (7.5,-2.5);
+    \draw[ret] (7.5,-3.1) -- node[above, font=\scriptsize] {KetQuaNopPhieu (hash\_bien\_nhan, t\_khoi\_tron)} (0,-3.1);
+    \draw[msg] (0,-4.0) -- node[above, font=\scriptsize] {traCuuBienNhan(hash\_bien\_nhan)} (7.5,-4.0);
+    \draw[ret] (7.5,-4.6) -- node[above, font=\scriptsize] {KetQuaTraCuuBienNhan (hợp lệ trong hòm phiếu)} (0,-4.6);
+\end{tikzpicture}
+\end{figure}
+
+\textbf{SSD5-Kiểm phiếu \& Kiểm chứng chuỗi băm (UC5A \& UC5B)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[actorstick] (au) at (0,0) {AUDITOR / ADMIN};
+    \node[lifeline] (sys) at (7.5,0) {:VoteGuard};
+    \draw[dashed] (0,-0.5) -- (0,-4.2);
+    \draw[dashed] (7.5,-0.5) -- (7.5,-4.2);
+
+    \draw[msg] (0,-1.1) -- node[above, font=\scriptsize] {thucHienKiemPhieu(id\_nguoi\_kiem, id\_bau\_cu)} (7.5,-1.1);
+    \draw[ret] (7.5,-1.7) -- node[above, font=\scriptsize] {BaoCaoKiemPhieu (TALLIED, ds\_ket\_qua)} (0,-1.7);
+    \draw[msg] (0,-2.7) -- node[above, font=\scriptsize] {kiemChungChuoiNhatKy()} (7.5,-2.7);
+    \draw[ret] (7.5,-3.3) -- node[above, font=\scriptsize] {KetQuaKiemChungNhatKy (chuoi\_hop\_le)} (0,-3.3);
+\end{tikzpicture}
+\end{figure}
+
+% ============================================================================
+% CHƯƠNG 4. THIẾT KẾ
+% ============================================================================
+\chapter{Thiết kế}
+
+\section{Kiến trúc}
+
+\subsection{Kiến trúc logic}
+Hệ thống VoteGuard được tổ chức theo kiến trúc phân tầng (Layered Architecture) hướng giao diện Boundary -- Control -- Entity/Repository kết hợp thành phần mật mã chuyên biệt:
+\begin{enumerate}
+    \item \textbf{Tầng Giao diện (\code{UI}):} Các màn hình \code{javax.swing} (\code{KhungChinhVoteGuard}, \code{ManHinhXacThuc}, \code{ManHinhCuTri}, \code{ManHinhQuanTri}, \code{ManHinhKiemPhieuKiemToan}), xử lý bất đồng bộ qua \code{SwingWorker}.
+    \item \textbf{Tầng Điều khiển / Biên (\code{DieuKhien*}):} Tiếp nhận yêu cầu từ giao diện, bắt ngoại lệ nghiệp vụ/bảo mật và chuẩn hóa gói phản hồi \code{PhanHoi*} (200, 201, 400, 401, 403, 409, 500).
+    \item \textbf{Tầng Dịch vụ Nghiệp vụ \& Bảo mật (\code{DichVu*}, \code{security}, \code{account}):} Thực thi quy tắc nghiệp vụ bên trong ranh giới giao dịch \code{BoQuanLyGiaoDich}, kiểm tra quyền RBAC và thực hiện các phép toán mật mã.
+    \item \textbf{Tầng Truy xuất Dữ liệu (\code{database}):} Các giao diện \code{Repo}, cài đặt JDBC MySQL 8.0 sử dụng \code{PreparedStatement} + \code{FOR UPDATE} và cài đặt mô phỏng bộ nhớ \code{database.bonho}.
+\end{enumerate}
+
+\subsection{Kiến trúc triển khai}
+Kiến trúc triển khai gồm ứng dụng Desktop Java SE 21 (\code{UI.UngDungVoteGuard}) kết nối trực tiếp tới máy chủ MySQL 8.0 qua JDBC (\code{NguonDuLieuJdbc}) hoặc tự động vận hành trên kho bộ nhớ cục bộ (\code{KhoDuLieuBoNho}) khi chạy ngoại tuyến.
+
+\section{Các kỹ thuật thiết kế}
+\begin{itemize}
+    \item \textbf{Mẫu thiết kế cho các lớp giao diện:} Áp dụng mẫu \textit{View--Controller Mediator} thông qua \code{KhungChinhVoteGuard} quản lý chuyển màn hình bằng \code{CardLayout}, đồng bộ phiên đăng nhập và hiển thị thanh trạng thái tập trung; tách tác vụ nặng (PBKDF2, JDBC) sang luồng nền \code{SwingWorker} để không khóa EDT (Event Dispatch Thread).
+    \item \textbf{Mẫu thiết kế cho tầng điều khiển và dịch vụ:} Áp dụng mẫu \textit{Command/Response Wrapper} (\code{PhanHoiXacThuc}, \code{PhanHoiQuanTri}, \code{PhanHoiBauCu}, \code{PhanHoiBoPhieu}, \code{PhanHoiKiemPhieu}, \code{PhanHoiKiemToan}), mẫu \textit{Dependency Injection} thông qua \code{BoDichVuHeThong} và mẫu \textit{Strategy} trên giao diện giải mã \code{BoGiaiMaPhieuBauCu}.
+    \item \textbf{Mẫu thiết kế cho các lớp trường cửu (Persistence Layer):} Áp dụng mẫu \textit{Repository} (\code{database.repo.*}) kết hợp mẫu \textit{Transaction Script / Unit of Work Callback} (\code{BoQuanLyGiaoDich.thucThiTrongGiaoDich}). Mọi câu lệnh SQL dùng \code{PreparedStatement}, khóa bi quan \code{FOR UPDATE} chống tranh chấp dữ liệu và chuẩn hóa múi giờ UTC ở độ chính xác microsecond.
+\end{itemize}
+
+\section{Thiết kế ca sử dụng}
+
+\subsection*{UC1 -- Đăng ký / Đăng nhập}
+\begin{itemize}
+    \item \textbf{Cấu trúc (Biểu đồ lớp VOPC):} \code{ManHinhXacThuc} $\rightarrow$ \code{DieuKhienXacThuc} $\rightarrow$ \code{DichVuXacThuc} $\rightarrow$ \{\code{NguoiDungRepo}, \code{DichVuMatMaBauCu}, \code{BoGhiNhatKyKiemToan}\}.
+    \item \textbf{Hành vi:} Xác thực đầu vào, băm/kiểm chứng PBKDF2, ghi nhật ký \code{USER_REGISTERED}.
+\end{itemize}
+
+\subsection*{UC2 -- Quản trị người dùng \& Phân quyền}
+\begin{itemize}
+    \item \textbf{Cấu trúc (Biểu đồ lớp VOPC):} \code{ManHinhQuanTri} $\rightarrow$ \code{DieuKhienQuanTriNguoiDung} $\rightarrow$ \code{DichVuQuanTriNguoiDung} $\rightarrow$ \{\code{NguoiDungRepo}, \code{BoKiemTraQuyen}, \code{BoPhanQuyenVaiTro}, \code{BoGhiNhatKyKiemToan}\}.
+    \item \textbf{Hành vi:} Khóa hàng \code{FOR UPDATE}, kiểm tra bất biến Admin cuối cùng, cập nhật và nối chuỗi băm kiểm toán.
+\end{itemize}
+
+\subsection*{UC3A \& UC3B -- Quản lý cuộc bầu cử \& Nhập danh sách hợp lệ}
+\begin{itemize}
+    \item \textbf{Cấu trúc (Biểu đồ lớp VOPC):} \code{ManHinhQuanTri} $\rightarrow$ \{\code{DieuKhienQuanLyBauCu}, \code{DieuKhienDanhSachHopLe}\} $\rightarrow$ \{\code{DichVuQuanLyBauCu}, \code{DichVuDanhSachHopLe}\} $\rightarrow$ \{\code{CuocBauCuRepo}, \code{UngCuVienRepo}, \code{DsCuTriHopLeRepo}, \code{DichVuMatMaBauCu}\}.
+    \item \textbf{Hành vi (Biểu đồ máy trạng thái vòng đời cuộc bầu cử):}
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2.2cm]
+    \node[box, fill=gray!12] (c) {CREATED};
+    \node[box, fill=green!12, right=of c] (o) {OPEN};
+    \node[box, fill=orange!15, right=of o] (cl) {CLOSED};
+    \node[box, fill=blue!12, right=of cl] (t) {TALLIED};
+
+    \draw[msg] (c) -- node[above, font=\tiny] {UC3A ($\ge 2$ UCV, $\ge 1$ WL)} (o);
+    \draw[msg] (o) -- node[above, font=\tiny] {UC3A (Đóng kỳ)} (cl);
+    \draw[msg] (cl) -- node[above, font=\tiny] {UC5A (Kiểm phiếu)} (t);
+\end{tikzpicture}
+\caption{Biểu đồ máy trạng thái vòng đời Cuộc bầu cử (\code{tt_bau_cu})}
+\end{figure}
+
+\subsection*{UC4A, UC4B \& UC4C -- Xác thực ID, Bỏ phiếu ẩn danh \& Tra cứu biên nhận}
+\begin{itemize}
+    \item \textbf{Cấu trúc (Biểu đồ lớp VOPC):} \code{ManHinhCuTri} $\rightarrow$ \code{DieuKhienBoPhieuAnDanh} $\rightarrow$ \code{DichVuBoPhieuAnDanh} $\rightarrow$ \{\code{CuocBauCuRepo}, \code{DsCuTriHopLeRepo}, \code{DangKyCuTriRepo}, \code{TokenDaDungRepo}, \code{PhieuBauMaHoaRepo}, \code{DichVuMatMaBauCu}\}.
+    \item \textbf{Hành vi (Biểu đồ máy trạng thái đăng ký cử tri):}
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2.8cm]
+    \node[box, fill=gray!12] (u) {UNCLAIMED};
+    \node[box, fill=blue!12, right=of u] (ti) {TOKEN\_ISSUED};
+    \node[box, fill=green!12, right=of ti] (bc) {BALLOT\_CAST};
+
+    \draw[msg] (u) -- node[above, font=\tiny] {UC4A: Xác thực ID hợp lệ} (ti);
+    \draw[msg] (ti) -- node[above, font=\tiny] {UC4B: Nộp phiếu ẩn danh} (bc);
+\end{tikzpicture}
+\caption{Biểu đồ máy trạng thái Đăng ký cử tri theo kỳ (\code{tt_dang_ky})}
+\end{figure}
+
+\subsection*{UC5A \& UC5B -- Kiểm phiếu \& Kiểm chứng chuỗi băm}
+\begin{itemize}
+    \item \textbf{Cấu trúc (Biểu đồ lớp VOPC):} \code{ManHinhKiemPhieuKiemToan} $\rightarrow$ \{\code{DieuKhienKiemPhieu}, \code{DieuKhienKiemToan}\} $\rightarrow$ \{\code{DichVuKiemPhieu}, \code{DichVuKiemToan}, \code{BoGiaiMaPhieuMacDinh}\} $\rightarrow$ \{\code{PhieuBauMaHoaRepo}, \code{TokenDaDungRepo}, \code{KetQuaKiemPhieuRepo}, \code{NhatKyKiemToanRepo}\}.
+\end{itemize}
+
+\section{Sequence Diagrams}
+
+\textbf{1. Biểu đồ trình tự UC4A \& UC4B -- Xác thực ID và Bỏ phiếu ẩn danh}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[lifeline] (ui) at (0,0) {ManHinhCuTri};
+    \node[lifeline] (ctl) at (3.6,0) {DieuKhienBoPhieu};
+    \node[lifeline] (svc) at (7.4,0) {DichVuBoPhieu};
+    \node[lifeline] (sec) at (11.2,0) {DichVuMatMa};
+    \node[lifeline] (db) at (14.4,0) {Repo JDBC};
+
+    \foreach \x in {0,3.6,7.4,11.2,14.4} {
+        \draw[dashed] (\x,-0.45) -- (\x,-6.8);
+    }
+
+    \draw[msg] (0,-1.0) -- node[above, font=\tiny] {xuLyXacThucId()} (3.6,-1.0);
+    \draw[msg] (3.6,-1.4) -- node[above, font=\tiny] {xacThucVaCapToken()} (7.4,-1.4);
+    \draw[msg] (7.4,-1.8) -- node[above, font=\tiny] {bamDanhTinhTheoKy()} (11.2,-1.8);
+    \draw[msg] (7.4,-2.3) -- node[above, font=\tiny] {tonTaiHashDanhTinh()} (14.4,-2.3);
+    \draw[msg] (7.4,-2.8) -- node[above, font=\tiny] {phatHanhTokenAnDanh()} (11.2,-2.8);
+    \draw[ret] (7.4,-3.3) -- node[above, font=\tiny] {token\_an\_danh (VG1)} (0,-3.3);
+
+    \draw[msg] (0,-4.0) -- node[above, font=\tiny] {xuLyMaHoaVaNopPhieu()} (3.6,-4.0);
+    \draw[msg] (3.6,-4.4) -- node[above, font=\tiny] {maHoaVaNopPhieu()} (7.4,-4.4);
+    \draw[msg] (7.4,-4.8) -- node[above, font=\tiny] {maHoaPhieuBau(AES-GCM)} (11.2,-4.8);
+    \draw[msg] (7.4,-5.4) -- node[above, font=\tiny] {luuTokenDaDung() + themMoi(phieu)} (14.4,-5.4);
+    \draw[ret] (7.4,-6.1) -- node[above, font=\tiny] {KetQuaNopPhieu (hash\_bien\_nhan)} (0,-6.1);
+\end{tikzpicture}
+\end{figure}
+
+\textbf{2. Biểu đồ trình tự UC5A \& UC5B -- Kiểm phiếu và Kiểm chứng chuỗi băm}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[lifeline] (ui) at (0,0) {ManHinhKiemPhieu};
+    \node[lifeline] (ctl) at (3.7,0) {DieuKhienKiemPhieu};
+    \node[lifeline] (svc) at (7.5,0) {DichVuKiemPhieu};
+    \node[lifeline] (dec) at (11.2,0) {BoGiaiMaPhieu};
+    \node[lifeline] (db) at (14.4,0) {Repo JDBC};
+
+    \foreach \x in {0,3.7,7.5,11.2,14.4} {
+        \draw[dashed] (\x,-0.45) -- (\x,-5.2);
+    }
+
+    \draw[msg] (0,-1.0) -- node[above, font=\tiny] {xuLyKiemPhieu()} (3.7,-1.0);
+    \draw[msg] (3.7,-1.4) -- node[above, font=\tiny] {thucHienKiemPhieu()} (7.5,-1.4);
+    \draw[msg] (7.5,-1.9) -- node[above, font=\tiny] {layTheoBauCu() + layTapHashToken()} (14.4,-1.9);
+    \draw[msg] (7.5,-2.5) -- node[above, font=\tiny] {giaiMaDanhSachPhieu()} (11.2,-2.5);
+    \draw[msg] (7.5,-3.2) -- node[above, font=\tiny] {luuHoacCapNhat() + capNhatTrangThai(TALLIED)} (14.4,-3.2);
+    \draw[msg] (7.5,-3.9) -- node[above, font=\tiny] {ghiSuKien(ELECTION\_TALLIED)} (14.4,-3.9);
+    \draw[ret] (7.5,-4.6) -- node[above, font=\tiny] {BaoCaoKiemPhieu} (0,-4.6);
+\end{tikzpicture}
+\end{figure}
+
+\section{Thiết kế Giao diện}
+Giao diện người dùng được xây dựng bằng \code{javax.swing} theo chuẩn \code{ChuDeGiaoDien} gồm 4 màn hình chức năng phân tách theo vai trò bên trong khung điều hướng \code{KhungChinhVoteGuard}:
+\begin{enumerate}
+    \item \textbf{Cổng Xác thực \& Tài khoản (\code{ManHinhXacThuc}):} Hai tab Đăng nhập và Đăng ký (Email, Mật khẩu, Họ tên), hiển thị lỗi 400/401/409 rõ ràng (bao gồm thông báo khi tài khoản bị vô hiệu hóa) và hỗ trợ điền nhanh tài khoản mẫu khi chạy chế độ Demo.
+    \item \textbf{Không gian Cử tri (\code{ManHinhCuTri}):} Khối cảnh báo cơ chế Zero-FK; chọn kỳ đang \code{OPEN}; tự động đổi nhãn loại ID yêu cầu; khu vực xác thực ID cấp \code{token_an_danh}; danh sách ứng cử viên dạng radio kèm nút mã hóa và nộp phiếu; khu vực hiển thị và tra cứu \code{hash_bien_nhan}.
+    \item \textbf{Bảng điều khiển Quản trị (\code{ManHinhQuanTri}):} Chỉ mở với \code{ADMIN}, gồm 3 tab: (1) Quản trị Người dùng, (2) Tạo kỳ bầu cử, thêm ứng cử viên và điều khiển vòng đời, (3) Nhập danh sách cử tri hợp lệ từ File CSV/TXT (\code{JFileChooser}) hoặc API cơ quan.
+    \item \textbf{Màn hình Kiểm phiếu \& Kiểm toán (\code{ManHinhKiemPhieuKiemToan}):} Kích hoạt kiểm phiếu khi kỳ \code{CLOSED}, bảng tổng hợp và biểu đồ thanh ngang vẽ bằng \code{Graphics2D}, bảng nhật ký kiểm toán kèm nút kiểm chứng chuỗi băm từ Genesis.
+\end{enumerate}
+Mọi thao tác đều hiển thị thanh tiến trình \textit{Đang xử lý} (qua \code{SwingWorker}), banner \textit{Thành công} (xanh lá), \textit{Lỗi} (đỏ) hoặc màn hình từ chối \textit{Không đủ quyền 403}.
+
+% ============================================================================
+% CHƯƠNG 5. THỰC HIỆN VÀ TRIỂN KHAI
+% ============================================================================
+\chapter{Thực hiện và triển khai}
+
+\section{Cấu trúc mã nguồn và thành phần triển khai}
+Toàn bộ dự án VoteGuard được tổ chức thành 7 thư mục chuẩn hóa tại thư mục gốc:
+\begin{itemize}
+    \item \code{\database}: Chứa 4 kịch bản SQL MySQL 8.0 (\code{voteguard_tao_csdl.sql}, \code{voteguard_nhap_du_lieu_mau.sql}, \code{voteguard_xuat_du_lieu.sql}, \code{voteguard_cap_nhat_csdl.sql}), tầng kết nối/giao dịch (\code{CauHinhCSDL}, \code{NguonDuLieuJdbc}, \code{BoQuanLyGiaoDichJdbc}), 10 thực thể \code{entity}, 9 giao diện \code{repo}, 9 lớp \code{jdbc} và 10 lớp \code{bonho}.
+    \item \code{\security}: Chứa \code{DichVuMatMaBauCu} và \code{BoGhiNhatKyKiemToan}.
+    \item \code{\account}: Chứa \code{QuyenHeThong}, \code{BoPhanQuyenVaiTro}, \code{BoKiemTraQuyen}, \code{ThongTinTaiKhoan}, \code{DichVuXacThuc}, \code{DieuKhienXacThuc}, \code{DichVuQuanTriNguoiDung}, \code{DieuKhienQuanTriNguoiDung}.
+    \item \code{\baucu}: Chứa \code{DuLieuBauCu}, \code{DichVuQuanLyBauCu}, \code{DieuKhienQuanLyBauCu}, \code{DichVuDanhSachHopLe}, \code{DieuKhienDanhSachHopLe}, \code{DuLieuBoPhieu}, \code{DichVuBoPhieuAnDanh}, \code{DieuKhienBoPhieuAnDanh}, \code{DuLieuKiemPhieu}, \code{BoGiaiMaPhieuBauCu}, \code{BoGiaiMaPhieuMacDinh}, \code{DichVuKiemPhieu}, \code{DieuKhienKiemPhieu}, \code{DichVuKiemToan}, \code{DieuKhienKiemToan}.
+    \item \code{\UI}: Chứa \code{UngDungVoteGuard}, \code{BoDichVuHeThong}, \code{ChuDeGiaoDien}, \code{KhungChinhVoteGuard}, 4 màn hình nghiệp vụ và \code{KiemThuHeThongVoteGuard}.
+    \item \code{\lib}: Chứa \code{danh_sach_thu_vien.md} và \code{huong_dan_bien_dich_va_chay.md}.
+    \item \code{\function}: Chứa \code{danh_sach_toan_bo_ham.md} và \code{sap_xep_use_case.md}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.8cm and 0.9cm]
+    \node[pkg, minimum width=2.4cm, minimum height=0.9cm] (ui) {\textbf{\textbackslash UI}\\Swing App};
+    \node[pkg, right=of ui, minimum width=2.8cm, minimum height=0.9cm] (bc) {\textbf{\textbackslash baucu}\\UC3A, UC3B, UC4, UC5};
+    \node[pkg, right=of bc, minimum width=2.6cm, minimum height=0.9cm] (acc) {\textbf{\textbackslash account}\\UC1, UC2, RBAC};
+    \node[pkg, below=of bc, minimum width=2.8cm, minimum height=0.9cm] (sec) {\textbf{\textbackslash security}\\Crypto \& Audit};
+    \node[pkg, below=of ui, minimum width=2.6cm, minimum height=0.9cm] (db) {\textbf{\textbackslash database}\\SQL + JDBC + Repo};
+    \node[pkg, below=of acc, minimum width=2.5cm, minimum height=0.9cm] (doc) {\textbf{\textbackslash lib \& \textbackslash function}\\Tài liệu kỹ thuật};
+
+    \draw[msg] (ui) -- (bc);
+    \draw[msg] (bc) -- (acc);
+    \draw[msg] (bc) -- (sec);
+    \draw[msg] (acc) -- (sec);
+    \draw[msg] (bc) -- (db);
+    \draw[msg] (acc) -- (db);
+    \draw[msg] (sec) -- (db);
+\end{tikzpicture}
+\caption{Sơ đồ cấu trúc gói mã nguồn triển khai thực tế của VoteGuard}
+\end{figure}
+
+\section{Môi trường triển khai}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2.2cm]
+    \node[box, fill=gray!8, minimum width=4.0cm, minimum height=2.4cm] (client) {\textbf{<<device>> Máy trạm Người dùng}\\[0.2cm]\fbox{JDK 21 Runtime}\\[0.1cm]\fbox{Java Swing (\code{UI.UngDungVoteGuard})}};
+    \node[box, fill=green!8, right=of client, minimum width=4.2cm, minimum height=2.4cm] (mysql) {\textbf{<<device>> Máy chủ CSDL}\\[0.2cm]\fbox{MySQL Server 8.0}\\[0.1cm]\fbox{Schema \code{votegard_java} (InnoDB, 3NF)}};
+
+    \draw[msg] (client) -- node[above, font=\scriptsize] {JDBC / TCP 3306} node[below, font=\tiny] {\code{mysql-connector-j}} (mysql);
+\end{tikzpicture}
+\caption{Sơ đồ triển khai (Deployment Diagram) hệ thống VoteGuard}
+\end{figure}
+
+% ============================================================================
+% CHƯƠNG 6. THỬ NGHIỆM VÀ ĐÁNH GIÁ
+% ============================================================================
+\chapter{Thử nghiệm và đánh giá}
+
+\section{Các kịch bản thử nghiệm}
+Hệ thống được kiểm thử tự động thông qua lớp \code{UI.KiemThuHeThongVoteGuard} biên dịch trên JDK 21 với 78 tệp mã nguồn Java, thực thi lần lượt 2 kịch bản trọng tâm:
+
+\subsection*{Kịch bản 1: Quy trình nghiệp vụ khép kín từ tạo tài khoản đến kiểm phiếu và kiểm toán}
+\begin{enumerate}
+    \item Đăng nhập Admin, Auditor, Voter 1 và đăng ký tài khoản Voter 3 mới (UC1).
+    \item Admin tạo cuộc bầu cử mới loại định danh \code{MSSV}, thêm 2 ứng cử viên (UC3A), nhập danh sách gồm 2 mã hợp lệ có chứa bản ghi trùng lặp (UC3B) và mở kỳ sang \code{OPEN}.
+    \item Voter 1 và Voter 3 lần lượt xác thực mã \code{SV2026001}, \code{SV2026002}, nhận token ẩn danh, mã hóa phiếu AES-256-GCM và nộp phiếu thành công; tra cứu \code{hash_bien_nhan} hợp lệ (UC4A, UC4B, UC4C).
+    \item Admin đóng kỳ sang \code{CLOSED}; Auditor kích hoạt kiểm phiếu thành công (tổng hợp đúng 2/2 phiếu hợp lệ, chuyển kỳ sang \code{TALLIED}) và kiểm chứng toàn vẹn chuỗi băm nhật ký (UC5A, UC5B).
+\end{enumerate}
+
+\subsection*{Kịch bản 2: Kiểm thử an toàn thông tin, phân quyền và chống gian lận}
+\begin{enumerate}
+    \item Chặn Admin tự khóa chính mình (mã 409) và chặn Voter gọi API quản trị người dùng (mã 403).
+    \item Khóa tài khoản Voter 3 và xác nhận đăng nhập bị từ chối (mã 401), sau đó mở khóa lại.
+    \item Cử tri nhập mã \code{SV9999999} không thuộc danh sách hợp lệ: hệ thống từ chối cấp token (mã 403).
+    \item Tài khoản Voter 3 thử sử dụng lại mã \code{SV2026001} đã được Voter 1 xác thực: hệ thống phát hiện trùng \code{(id_bau_cu, hash_danh_tinh)} và chặn (mã 409).
+    \item Thực hiện phát lại (replay attack) bằng chính token đã nộp của Voter 1: hệ thống chặn nhờ khóa chính bảng \code{token_da_dung}.
+    \item Thử chuyển thẳng trạng thái kỳ từ \code{OPEN} sang \code{TALLIED} qua UC3A: bị từ chối vì bắt buộc đi qua quy trình kiểm phiếu UC5A.
+    \item Giả mạo chỉnh sửa sự kiện tại bản ghi kiểm toán số 1 rồi chạy lại \code{kiemChungChuoiNhatKy()}: hệ thống phát hiện ngay sai lệch tại \code{id_nhat_ky = 1}.
+\end{enumerate}
+
+\textbf{Kết quả thực thi thực tế:} Toàn bộ 78 tệp Java biên dịch thành công không lỗi; chương trình \code{UI.KiemThuHeThongVoteGuard} chạy hoàn tất và in kết quả \code{PASS ALL}.
+
+\section{Đánh giá}
+\begin{itemize}
+    \item \textbf{Ưu điểm đạt được:} Thiết kế CSDL đạt chuẩn 3NF với nguyên tắc Zero-FK tách biệt tuyệt đối danh tính khỏi lá phiếu; mã nguồn gọn gàng theo 7 thư mục, sử dụng toàn bộ tên biến/hàm tiếng Việt đồng bộ; xử lý được đồng thời hai chế độ MySQL 8.0 JDBC thật và Demo bộ nhớ.
+    \item \textbf{Hạn chế và hướng mở rộng:} Trong phạm vi bài tập lớn sử dụng giao diện Java Swing chạy nội bộ, khóa bí mật \code{key_bau_cu} được lưu trên bảng \code{cuoc_bau_cu}; khi triển khai thực tế quy mô lớn có thể kết hợp bọc khóa bằng HSM/Master Key và phân mảnh Shamir ($k/n$) cho từng thành viên Hội đồng kiểm phiếu nắm giữ độc lập.
+\end{itemize}
+
+% ============================================================================
+% CHƯƠNG 7. KẾT LUẬN
+% ============================================================================
+\chapter{Kết luận}
+Dự án \textbf{VoteGuard} đã hoàn thiện trọn vẹn từ phân tích thiết kế hướng đối tượng, chuẩn hóa cơ sở dữ liệu MySQL 8.0, xây dựng tầng mật mã bảo vệ ẩn danh và kiểm toán chuỗi băm, tổ chức lại các ca sử dụng vào cấu trúc 7 thư mục rõ ràng, cho tới hiện thực giao diện người dùng \code{javax.swing} và kiểm thử tích hợp thành công toàn bộ kịch bản nghiệp vụ lẫn bảo mật. Hệ thống đáp ứng đầy đủ các mục tiêu đặt ra về tính ẩn danh, tính minh bạch có thể kiểm chứng và khả năng mở rộng triển khai thực tế.
+
+\end{document}

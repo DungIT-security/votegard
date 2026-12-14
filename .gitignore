@@ -1,0 +1,27 @@
+# Compiled Java classes & build artifacts
+*.class
+*.jar
+out/
+target/
+build/
+
+# IDE metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Local environment / secrets (nếu có)
+.env
+*.properties.local
